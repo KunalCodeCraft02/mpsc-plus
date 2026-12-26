@@ -3,13 +3,20 @@ import { handler, body, created, fail } from "@/server/http";
 import { signToken, publicUser } from "@/server/auth";
 import { verifyOtp, PURPOSE } from "@/server/otp";
 import { verifyOtpSchema } from "@/server/validation";
+import { enforceAuthRateLimits } from "@/server/rateLimit";
 
 /**
  * Step 2 of signup: verify the emailed code, then create the account and hand
  * back the same JWT the rest of the application already uses.
  */
 export const POST = handler(async (request) => {
+  await enforceAuthRateLimits(request, { route: "verify-otp", ip: { limit: 60, windowSec: 900 } });
   const data = verifyOtpSchema.parse(await body(request));
+  await enforceAuthRateLimits(request, {
+    route: "verify-otp",
+    ip: false,
+    account: { identifier: data.email, limit: 10, windowSec: 900 },
+  });
 
   const pending = await verifyOtp({
     email: data.email,

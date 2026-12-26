@@ -83,15 +83,43 @@ export const GET = handler(async (request, ctx) => {
         ...c,
         lectures: lectureList
           .filter((l) => l.chapterId === c.id)
-          .map((l) => ({
-            ...l,
-            locked: !hasAccess && !l.isFree,
-            progress: progressMap[l.id]?.percent || 0,
-            completed: !!progressMap[l.id]?.completed,
-          })),
+          .map((l) => {
+            const locked = !hasAccess && !l.isFree;
+            return {
+              id: l.id,
+              title: l.title,
+              titleMr: l.titleMr,
+              chapterId: l.chapterId,
+              durationMin: l.durationMin,
+              isFree: l.isFree,
+              orderIndex: l.orderIndex,
+              ...(locked ? {} : { youtubeId: l.youtubeId }),
+              locked,
+              progress: progressMap[l.id]?.percent || 0,
+              completed: !!progressMap[l.id]?.completed,
+            };
+          }),
         pdfs: pdfList
           .filter((p) => p.chapterId === c.id)
-          .map((p) => ({ ...p, locked: !hasAccess && !p.isFree })),
+          .map((p) => {
+            const locked = !hasAccess && !p.isFree;
+            return {
+              id: p.id,
+              title: p.title,
+              titleMr: p.titleMr,
+              chapterId: p.chapterId,
+              isFree: p.isFree,
+              orderIndex: p.orderIndex,
+              ...(locked
+                ? {}
+                : {
+                    fileUrl: p.fileUrl,
+                    fileName: p.fileName,
+                    fileSize: p.fileSize,
+                  }),
+              locked,
+            };
+          }),
       })),
   }));
 
@@ -111,7 +139,25 @@ export const GET = handler(async (request, ctx) => {
     },
     curriculum,
     quizzes: quizList.map((q) => ({ ...q, locked: !hasAccess && !q.isFree })),
-    pdfs: pdfList.map((p) => ({ ...p, locked: !hasAccess && !p.isFree })),
+    pdfs: pdfList.map((p) => {
+      const locked = !hasAccess && !p.isFree;
+      return {
+        id: p.id,
+        title: p.title,
+        titleMr: p.titleMr,
+        chapterId: p.chapterId,
+        isFree: p.isFree,
+        orderIndex: p.orderIndex,
+        ...(locked
+          ? {}
+          : {
+              fileUrl: p.fileUrl,
+              fileName: p.fileName,
+              fileSize: p.fileSize,
+            }),
+        locked,
+      };
+    }),
     enrollment,
     isPurchased: !!enrollment,
     hasAccess,

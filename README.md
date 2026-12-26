@@ -51,7 +51,8 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 Collections and indexes are created automatically by Mongoose on the first database connection.
-The demo dataset seeds on the first request to `/api/health`, or through `POST /api/seed`.
+The demo dataset seeds on the first request to `/api/health`. The `POST /api/seed`
+operations endpoint requires an authenticated administrator.
 
 ### Demo student account
 
@@ -125,7 +126,7 @@ src/
 | Student | `GET /api/me/dashboard`, `GET /api/me/learning`, `GET /api/leaderboard` |
 | Search | `GET /api/search`, `GET /api/search/suggest` |
 | Admin | `/api/admin/:entity`, `/api/admin/stats`, `/api/admin/analytics` |
-| Operations | `GET /api/health`, `POST /api/seed` |
+| Operations | `GET /api/health`, authenticated `POST /api/seed` |
 
 ## Security
 

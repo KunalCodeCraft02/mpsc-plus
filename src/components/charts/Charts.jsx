@@ -101,31 +101,30 @@ export function DonutChart({ segments = [], size = 148, thickness = 22, centerLa
   const total = segments.reduce((s, x) => s + (Number(x.value) || 0), 0) || 1;
   const r = (size - thickness) / 2;
   const c = 2 * Math.PI * r;
-  let offset = 0;
+  const arcs = segments.reduce((items, segment, index) => {
+    const length = ((Number(segment.value) || 0) / total) * c;
+    const previous = items[items.length - 1];
+    return [...items, { segment, index, length, offset: previous ? previous.offset + previous.length : 0 }];
+  }, []);
   return (
     <div className="flex items-center gap-5">
       <div className="relative shrink-0" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="-rotate-90">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eef0f6" strokeWidth={thickness} />
-          {segments.map((s, i) => {
-            const len = ((Number(s.value) || 0) / total) * c;
-            const el = (
-              <circle
-                key={i}
-                cx={size / 2}
-                cy={size / 2}
-                r={r}
-                fill="none"
-                stroke={s.color}
-                strokeWidth={thickness}
-                strokeDasharray={`${len} ${c - len}`}
-                strokeDashoffset={-offset}
-                strokeLinecap="butt"
-              />
-            );
-            offset += len;
-            return el;
-          })}
+          {arcs.map(({ segment, index, length, offset }) => (
+            <circle
+              key={index}
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              fill="none"
+              stroke={segment.color}
+              strokeWidth={thickness}
+              strokeDasharray={`${length} ${c - length}`}
+              strokeDashoffset={-offset}
+              strokeLinecap="butt"
+            />
+          ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-xl font-bold tracking-tight text-ink">{centerValue}</span>

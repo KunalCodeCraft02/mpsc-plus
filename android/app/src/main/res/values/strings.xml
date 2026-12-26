@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MPSC Pulse</string>
+    <string name="title_activity_main">MPSC Pulse</string>
+    <string name="package_name">in.mpscpulse.app</string>
+    <string name="custom_url_scheme">in.mpscpulse.app</string>
+</resources>

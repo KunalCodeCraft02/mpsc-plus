@@ -6,7 +6,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/server/razorpay.test.js src/server/rateLimitPolicy.test.js src/server/validation.test.js",
+    "smoke:auth": "node scripts/auth-smoke.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",
@@ -15,7 +17,7 @@
     "@capacitor/push-notifications": "^8.1.2",
     "@capawesome/capacitor-app-update": "^8.0.4",
     "@hookform/resolvers": "^5.9.1",
-    "axios": "^1.19.0",
+    "axios": "^1.21.0",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "dotenv": "17.3.1",
@@ -23,21 +25,23 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.33.0",
     "mongoose": "^9.9.3",
-    "next": "16.2.6",
+    "next": "^16.4.5",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "react-hook-form": "^7.85.0",
     "tailwind-merge": "^3.6.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/cli": "^8.7.1",
     "@tailwindcss/postcss": "4.1.17",
     "@types/node": "22.19.15",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.2.6",
-    "postcss": "8.5.8",
+    "eslint-config-next": "^16.4.5",
+    "postcss": "^8.5.32",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3"
   }

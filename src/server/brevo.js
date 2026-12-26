@@ -46,9 +46,9 @@ async function sendEmail({ to, name, subject, htmlContent, textContent }) {
   }
 
   if (!response.ok) {
-    // Log the status only — never the API key, the recipient or the code.
-    const detail = await response.text().catch(() => "");
-    console.error("[brevo] send failed", response.status, detail.slice(0, 300));
+    // Provider bodies can contain recipient details or future response fields
+    // that should not enter application logs. Keep only the status code.
+    console.error("[brevo] send failed", response.status);
     throw new HttpError(502, "We could not send the verification email. Please try again.");
   }
 }

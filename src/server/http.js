@@ -19,7 +19,11 @@ export function handler(fn) {
     try {
       return await fn(request, ctx);
     } catch (err) {
-      if (err instanceof HttpError) return fail(err.status, err.message);
+      if (err instanceof HttpError) {
+        const response = fail(err.status, err.message);
+        if (err.retryAfterSec) response.headers.set("Retry-After", String(err.retryAfterSec));
+        return response;
+      }
       if (err?.name === "ZodError") {
         const issues = (err.issues || []).map((i) => ({
           path: i.path?.join("."),

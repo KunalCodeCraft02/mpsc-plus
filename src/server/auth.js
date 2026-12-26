@@ -20,12 +20,12 @@ export async function verifyPassword(plain, hash) {
 }
 
 export function signToken(payload) {
-  return jwt.sign(payload, jwtSecret(), { expiresIn: EXPIRES_IN });
+  return jwt.sign(payload, jwtSecret(), { expiresIn: EXPIRES_IN, algorithm: "HS256" });
 }
 
 export function verifyToken(token) {
   try {
-    return jwt.verify(token, jwtSecret());
+    return jwt.verify(token, jwtSecret(), { algorithms: ["HS256"] });
   } catch {
     return null;
   }
@@ -49,17 +49,20 @@ export async function currentUser(request) {
   const token = bearer(request);
   if (!token) return null;
   const claims = verifyToken(token);
-  if (!claims?.sub) return null;
+  if (typeof claims?.sub !== "string" || !/^[1-9]\d*$/.test(claims.sub)) return null;
+  const userId = Number(claims.sub);
+  if (!Number.isSafeInteger(userId)) return null;
   await connectDb();
-  const row = await User.findById(Number(claims.sub)).lean();
+  const row = await User.findById(userId).lean();
   if (!row || row.status !== "ACTIVE") return null;
   return ser(row);
 }
 
 export class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, retryAfterSec = null) {
     super(message);
     this.status = status;
+    this.retryAfterSec = retryAfterSec;
   }
 }
 

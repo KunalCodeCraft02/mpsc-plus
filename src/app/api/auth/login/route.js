@@ -4,10 +4,17 @@ import { verifyPassword, signToken, publicUser } from "@/server/auth";
 import { loginSchema } from "@/server/validation";
 import { ensureSeeded } from "@/server/seed";
 import ensureAdmin from "@/server/ensureAdmin";
+import { enforceAuthRateLimits } from "@/server/rateLimit";
 
 export const POST = handler(async (request) => {
+  await enforceAuthRateLimits(request, { route: "login", ip: { limit: 60, windowSec: 900 } });
   const raw = await body(request);
   const data = loginSchema.parse(raw);
+  await enforceAuthRateLimits(request, {
+    route: "login",
+    ip: false,
+    account: { identifier: data.identifier, limit: 10, windowSec: 900 },
+  });
 
   try {
     await ensureSeeded();

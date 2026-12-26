@@ -169,6 +169,29 @@ emailOtpSchema.index({ expiresAt: 1 }, { name: "email_otps_ttl_idx", expireAfter
 
 export const EmailOtp = compile("EmailOtp", emailOtpSchema, "email_otps");
 
+// Shared, atomic request counters for serverless instances. The string key is
+// a digest of the scope, identifier, and fixed-window start; no raw IP/email
+// is stored in this collection.
+const authRateLimitSchema = new Schema(
+  {
+    _id: String,
+    count: { type: Number, required: true, default: 0 },
+    expiresAt: { type: Date, required: true },
+  },
+  { versionKey: false },
+);
+authRateLimitSchema.index({ expiresAt: 1 }, { name: "auth_rate_limits_ttl_idx", expireAfterSeconds: 0 });
+export const AuthRateLimit = compile("AuthRateLimit", authRateLimitSchema, "auth_rate_limits");
+
+// A short lease prevents concurrent requests from sending multiple OTPs for
+// the same email/purpose while retaining the existing OTP document contract.
+const otpSendLockSchema = new Schema(
+  { _id: String, token: { type: String, required: true }, expiresAt: { type: Date, required: true } },
+  { versionKey: false },
+);
+otpSendLockSchema.index({ expiresAt: 1 }, { name: "otp_send_locks_ttl_idx", expireAfterSeconds: 0 });
+export const OtpSendLock = compile("OtpSendLock", otpSendLockSchema, "otp_send_locks");
+
 /* ------------------------------------------------------------------ */
 /* Catalog                                                             */
 /* ------------------------------------------------------------------ */
@@ -513,6 +536,8 @@ export const AppSetting = compile("AppSetting", appSettingSchema, "app_settings"
 export const ALL_MODELS = {
   User,
   EmailOtp,
+  AuthRateLimit,
+  OtpSendLock,
   Course,
   Subject,
   Chapter,

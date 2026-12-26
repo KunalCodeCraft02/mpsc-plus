@@ -1,0 +1,9 @@
+{
+    "appId":  "in.mpscpulse.app",
+    "webDir":  "www",
+    "appName":  "MPSC Pulse",
+    "server":  {
+                   "cleartext":  false,
+                   "url":  "https://www.mpscpulse.in"
+               }
+}

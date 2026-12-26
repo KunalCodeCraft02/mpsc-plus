@@ -4,6 +4,7 @@ import { hashPassword } from "@/server/auth";
 import { issueOtp, PURPOSE } from "@/server/otp";
 import { registerSchema } from "@/server/validation";
 import { POLICY } from "@/lib/config";
+import { enforceAuthRateLimits } from "@/server/rateLimit";
 
 /**
  * Step 1 of signup: validate the profile, then email a verification code.
@@ -13,8 +14,14 @@ import { POLICY } from "@/lib/config";
  * confirms the address.
  */
 export const POST = handler(async (request) => {
+  await enforceAuthRateLimits(request, { route: "register", ip: { limit: 20, windowSec: 900 } });
   const raw = await body(request);
   const data = registerSchema.parse(raw);
+  await enforceAuthRateLimits(request, {
+    route: "register",
+    ip: false,
+    account: { identifier: data.email, limit: 5, windowSec: 3600 },
+  });
 
   await connectDb();
   const existing = await User.findOne(

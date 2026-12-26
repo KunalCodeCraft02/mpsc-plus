@@ -3,6 +3,7 @@ import { handler, body, ok, fail } from "@/server/http";
 import { hashPassword } from "@/server/auth";
 import { verifyOtp, PURPOSE } from "@/server/otp";
 import { resetPasswordSchema } from "@/server/validation";
+import { enforceAuthRateLimits } from "@/server/rateLimit";
 
 /**
  * Complete a password reset with the emailed code. The code is single-use and
@@ -10,7 +11,13 @@ import { resetPasswordSchema } from "@/server/validation";
  * the existing login flow keeps working unchanged afterwards.
  */
 export const POST = handler(async (request) => {
+  await enforceAuthRateLimits(request, { route: "reset-password", ip: { limit: 20, windowSec: 900 } });
   const data = resetPasswordSchema.parse(await body(request));
+  await enforceAuthRateLimits(request, {
+    route: "reset-password",
+    ip: false,
+    account: { identifier: data.email, limit: 10, windowSec: 900 },
+  });
 
   const payload = await verifyOtp({
     email: data.email,

@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { connectDb, EmailOtp } from "@/db";
 import { HttpError } from "./auth";
 import { sendOtpEmail } from "./brevo";
+import { acquireOtpSendLock } from "./rateLimit";
 
 /* ----------------------------- policy ----------------------------- */
 export const OTP_LENGTH = 6;
@@ -30,6 +31,8 @@ const secondsUntil = (date) => Math.max(1, Math.ceil((date.getTime() - Date.now(
  */
 export async function issueOtp({ email, purpose, payload = null, name = null }) {
   await connectDb();
+  const releaseSendLock = await acquireOtpSendLock(email, purpose);
+  try {
   const now = new Date();
   const existing = await EmailOtp.findOne({ email, purpose }).lean();
 
@@ -106,6 +109,9 @@ export async function issueOtp({ email, purpose, payload = null, name = null }) 
     expiresInSec: OTP_TTL_SEC,
     resendAfterSec: RESEND_COOLDOWN_SEC,
   };
+  } finally {
+    await releaseSendLock();
+  }
 }
 
 /** Re-send using the pending record — a resend can never target an address that never started a flow. */
@@ -133,7 +139,8 @@ export async function verifyOtp({ email, purpose, code }) {
   if (!record) {
     throw new HttpError(410, "This verification session has expired. Please start again.");
   }
-  if (new Date(record.expiresAt) <= new Date()) {
+  const now = new Date();
+  if (new Date(record.expiresAt) <= now) {
     await EmailOtp.deleteOne({ _id: record._id });
     throw new HttpError(410, "This code has expired. Request a new one.");
   }
@@ -143,26 +150,41 @@ export async function verifyOtp({ email, purpose, code }) {
   }
 
   const valid = await bcrypt.compare(String(code), record.codeHash);
-  if (!valid) {
-    const updated = await EmailOtp.findOneAndUpdate(
-      { _id: record._id },
-      { $inc: { attempts: 1 } },
-      { returnDocument: "after" },
-    ).lean();
-    const left = Math.max(0, MAX_ATTEMPTS - (updated?.attempts ?? MAX_ATTEMPTS));
-    if (left === 0) {
-      await EmailOtp.deleteOne({ _id: record._id });
-      throw new HttpError(429, "Too many incorrect attempts. Please request a new code.");
+  if (valid) {
+    // Conditional delete makes verification single-use even when two correct
+    // requests race. The expiry and attempt cap are rechecked at consumption.
+    const consumed = await EmailOtp.findOneAndDelete({
+      _id: record._id,
+      codeHash: record.codeHash,
+      attempts: { $lt: MAX_ATTEMPTS },
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    if (!consumed) {
+      throw new HttpError(410, "This code has already been used. Please request a new one.");
     }
-    throw new HttpError(400, `Incorrect code. ${left} attempt${left === 1 ? "" : "s"} remaining.`);
+    return consumed.payload || null;
   }
 
-  // Single use: consume the record before acting on it.
-  const consumed = await EmailOtp.findOneAndDelete({ _id: record._id }).lean();
-  if (!consumed) {
-    throw new HttpError(410, "This code has already been used. Please request a new one.");
+  // Increment attempts atomically. Concurrent invalid guesses cannot all
+  // reuse a stale attempt count and exceed the configured maximum.
+  const updated = await EmailOtp.findOneAndUpdate(
+    {
+      _id: record._id,
+      codeHash: record.codeHash,
+      attempts: { $lt: MAX_ATTEMPTS },
+      expiresAt: { $gt: now },
+    },
+    { $inc: { attempts: 1 } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!updated) {
+    throw new HttpError(429, "Too many incorrect attempts. Please request a new code.");
   }
-  return consumed.payload || null;
+  const left = Math.max(0, MAX_ATTEMPTS - updated.attempts);
+  if (left === 0) {
+    throw new HttpError(429, "Too many incorrect attempts. Please request a new code.");
+  }
+  throw new HttpError(400, `Incorrect code. ${left} attempt${left === 1 ? "" : "s"} remaining.`);
 }
 
 /** Drop any pending code for an address (used after a successful reset). */

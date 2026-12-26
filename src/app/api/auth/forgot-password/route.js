@@ -2,6 +2,7 @@ import { connectDb, User } from "@/db";
 import { handler, body, ok } from "@/server/http";
 import { issueOtp, RESEND_COOLDOWN_SEC, OTP_TTL_SEC, PURPOSE } from "@/server/otp";
 import { forgotSchema } from "@/server/validation";
+import { enforceAuthRateLimits } from "@/server/rateLimit";
 
 /**
  * Email a password-reset code (replaces the Firebase reset email).
@@ -13,7 +14,13 @@ import { forgotSchema } from "@/server/validation";
  * managed through the environment, not by email.
  */
 export const POST = handler(async (request) => {
+  await enforceAuthRateLimits(request, { route: "forgot-password", ip: { limit: 20, windowSec: 900 } });
   const data = forgotSchema.parse(await body(request));
+  await enforceAuthRateLimits(request, {
+    route: "forgot-password",
+    ip: false,
+    account: { identifier: data.email, limit: 5, windowSec: 3600 },
+  });
 
   await connectDb();
   const user = await User.findOne(
