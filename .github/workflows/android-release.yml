@@ -276,7 +276,7 @@ jobs:
           fi
           java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$source_aab"
           manifest="$RUNNER_TEMP/aab-manifest.xml"
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$source_aab" --module=base --output="$manifest"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$source_aab" --module=base > "$manifest"
           python - "$manifest" "$VERSION_CODE" "$VERSION_NAME" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
@@ -353,17 +353,20 @@ jobs:
       - name: Add release summary
         if: success()
         shell: bash
+        env:
+          VALIDATED_AAB: ${{ steps.validate.outputs.artifact }}
+          UPLOAD_FINGERPRINT: ${{ steps.validate.outputs.fingerprint }}
         run: |
           {
             echo '## MPSC Pulse Android release artifact'
             echo
             echo '- **Workflow:** Android Release AAB'
-            echo '- **Package:** `in.mpscpulse.app`'
-            echo "- **Version:** `${VERSION_NAME}` (code `${VERSION_CODE}`)"
-            echo "- **Verified prior Play code:** `${HIGHEST_PLAY_VERSION_CODE}`"
-            echo "- **AAB:** `$(basename '${{ steps.validate.outputs.artifact }}')`"
+            echo '- **Package:** in.mpscpulse.app'
+            echo "- **Version:** ${VERSION_NAME} (code ${VERSION_CODE})"
+            echo "- **Verified prior Play code:** ${HIGHEST_PLAY_VERSION_CODE}"
+            echo "- **AAB:** $(basename "$VALIDATED_AAB")"
             echo '- **Validation:** bundletool, jarsigner, package/version/SDK/debuggable checks passed'
-            echo "- **Upload certificate SHA-256:** `${{ steps.validate.outputs.fingerprint }}`"
+            echo "- **Upload certificate SHA-256:** ${UPLOAD_FINGERPRINT}"
             echo '- **Download:** Actions run → Artifacts → `MPSC-Pulse-v...-release`'
             echo '- **Publishing:** no Play Store upload was performed'
           } >> "$GITHUB_STEP_SUMMARY"
