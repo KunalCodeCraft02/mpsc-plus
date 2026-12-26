@@ -18,8 +18,8 @@ android {
         // Keep local/default builds aligned with the last repository value.
         // Release workflows override these using Gradle project properties,
         // without editing or committing a temporary version change.
-        versionCode (project.findProperty('releaseVersionCode') ?: '4').toString().toInteger()
-        versionName (project.findProperty('releaseVersionName') ?: '1.1.2').toString()
+        versionCode = (project.findProperty('releaseVersionCode') ?: '4').toString().toInteger()
+        versionName = (project.findProperty('releaseVersionName') ?: '1.1.2').toString()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
