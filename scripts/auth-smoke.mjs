@@ -252,7 +252,7 @@ try {
   const attemptsEmail = syntheticEmail();
   expectStatus(await request("/api/auth/register", { method: "POST", body: registration(attemptsEmail, syntheticMobile()) }), 200, "attempt-limit registration");
   const attemptsCode = await waitForCode(attemptsEmail);
-  const wrongCode = attemptsCode[0] === "0" ? "1" : "0" + attemptsCode.slice(1);
+  const wrongCode = (attemptsCode[0] === "0" ? "1" : "0") + attemptsCode.slice(1);
   for (let attempt = 1; attempt <= 4; attempt++) {
     expectStatus(await request("/api/auth/verify-otp", { method: "POST", body: { email: attemptsEmail, code: wrongCode } }), 400, `wrong OTP ${attempt}`);
   }
@@ -329,7 +329,7 @@ try {
   const verifyRaceEmail = syntheticEmail();
   expectStatus(await request("/api/auth/register", { method: "POST", body: registration(verifyRaceEmail, syntheticMobile()) }), 200, "verification load setup");
   const verifyRaceCode = await waitForCode(verifyRaceEmail);
-  const wrongVerifyCode = verifyRaceCode[0] === "0" ? "1" : "0" + verifyRaceCode.slice(1);
+  const wrongVerifyCode = (verifyRaceCode[0] === "0" ? "1" : "0") + verifyRaceCode.slice(1);
   await runAuthWaves("/api/auth/verify-otp", { email: verifyRaceEmail, code: wrongVerifyCode }, [400, 429], concurrencyResults, sampleConnections);
 
   // The registration waves use distinct synthetic accounts and one IP. Brevo
